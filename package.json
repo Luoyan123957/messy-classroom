@@ -1,0 +1,11 @@
+{
+  "name": "messy-classroom-studio",
+  "version": "1.0.0",
+  "description": "乱糟糟教室 · AI 师范生模拟授课与科学实验课堂实训系统（零依赖本地运行）",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {}
+}

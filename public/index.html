@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>乱糟糟教室 · AI 师范生模拟授课实训系统</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部导航栏 -->
+    <header class="top-header">
+      <div class="brand-group">
+        <div class="brand-badge">黑板实训室</div>
+        <div>
+          <h1 class="brand-title">乱糟糟教室</h1>
+          <p class="brand-subtitle">AI 师范生模拟授课与科学实验课堂实训系统</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="mode-switch" role="group" aria-label="运行模式切换">
+          <button type="button" class="mode-btn active" data-mode="demo" id="btnModeDemo">演示兜底模式</button>
+          <button type="button" class="mode-btn" data-mode="live" id="btnModeLive">实时 AI 模式</button>
+        </div>
+
+        <label class="director-trigger" title="导演事件触发器：下一回合必然触发选定事件">
+          <span class="director-label">🎬 触发指定事件（演示辅助）</span>
+          <select id="directorEventSelect" class="director-select">
+            <option value="">自动概率抽取（引擎默认）</option>
+          </select>
+        </label>
+
+        <button type="button" class="btn-outline" id="btnApiSettings">⚙️ API 设置</button>
+        <button type="button" class="btn-bell" id="btnEndClass">🔔 下课并召唤课后评委团</button>
+      </div>
+    </header>
+
+    <!-- 三栏工作台 -->
+    <main class="workbench-grid">
+      <!-- 左栏 (26%)：课题选择、混乱度仪表与 8 名学生座位墙 -->
+      <aside class="col-panel col-left">
+        <section class="card lesson-card">
+          <div class="card-head">
+            <h2>1. 课题与开课设置</h2>
+            <span class="sci-badge" id="scienceActiveBadge">科学实验事件库已激活</span>
+          </div>
+          <div class="lesson-pills" id="lessonPills"></div>
+
+          <div class="custom-lesson-box">
+            <div class="custom-lesson-grid">
+              <input type="text" id="customGradeInput" value="四年级" placeholder="学段/年级" aria-label="年级" />
+              <input type="text" id="customSubjectInput" value="科学" placeholder="学科（含科学自动激活实验事件）" aria-label="学科" />
+            </div>
+            <div class="custom-title-row">
+              <input type="text" id="customTitleInput" placeholder="自由输入自定义课题（如：地球的结构）" aria-label="自定义课题" />
+              <button type="button" class="btn-chalk" id="btnStartOrReset">开课 / 重置课堂</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card chaos-card">
+          <div class="chaos-top-row">
+            <div>
+              <span class="round-chip" id="roundCounter">第 0 / 15 回合</span>
+              <span class="chaos-state-tag chaos-green" id="chaosStateLabel">平稳可控</span>
+            </div>
+            <span class="delta-badge neutral" id="chaosDeltaBadge">+0</span>
+          </div>
+
+          <div class="chaos-number-row">
+            <div class="chaos-big-num" id="chaosBigNumber">30</div>
+            <div class="chaos-meta-text">
+              <div>当前混乱度（0–100）</div>
+              <div class="chaos-reason-line" id="chaosReasonSummary">开课初始氛围</div>
+            </div>
+          </div>
+
+          <div class="chaos-progress-track">
+            <div class="chaos-progress-fill" id="chaosProgressFill" style="width: 30%; background: #15803D;"></div>
+          </div>
+        </section>
+
+        <section class="card seats-card">
+          <div class="card-head">
+            <h2>2. 2×4 学生实时座位墙</h2>
+            <span class="hint-mini">绿色亮框 = 本回合发言</span>
+          </div>
+          <div class="seats-grid" id="seatsGrid"></div>
+        </section>
+      </aside>
+
+      <!-- 中栏 (44%)：沉浸式模拟课堂对话区 -->
+      <section class="col-panel col-center">
+        <div class="lesson-banner">
+          <div class="lesson-banner-top">
+            <div>
+              <span class="chalk-tag" id="activeLessonTag">当前课题</span>
+              <strong id="activeLessonTitle">四年级科学《感受我们的呼吸》</strong>
+            </div>
+            <button type="button" class="btn-text-toggle" id="btnTogglePrep">收起前概念提示 ▲</button>
+          </div>
+          <div class="lesson-prep-body" id="lessonPrepBody">
+            <div class="prep-warning" id="coreMisconceptionText"></div>
+            <ul class="prep-points" id="lessonKeyPoints"></ul>
+          </div>
+        </div>
+
+        <div class="chat-stream" id="chatStream"></div>
+
+        <div class="composer-box">
+          <div class="quick-prompts-row" id="quickPromptsRow"></div>
+          <form class="composer-form" id="teacherForm">
+            <textarea
+              id="teacherInput"
+              rows="2"
+              placeholder="输入教师讲授、提问或管教话术（Enter 发送，Shift+Enter 换行）..."
+            ></textarea>
+            <button type="submit" class="btn-send" id="btnSendTurn">发送回合</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 右栏 (30%)：实时混乱度折线图、事件日志与成长档案 -->
+      <aside class="col-panel col-right">
+        <section class="card chart-card">
+          <div class="card-head">
+            <h2>实时混乱度曲线（SVG）</h2>
+            <span class="hint-mini">50 警戒 · 75 失控</span>
+          </div>
+          <div class="svg-chart-wrap" id="chaosChartWrap"></div>
+        </section>
+
+        <section class="card events-card">
+          <div class="card-head">
+            <h2>突发事件与处置记录流</h2>
+            <span class="hint-mini" id="eventLogCount">0 条事件</span>
+          </div>
+          <div class="event-log-list" id="eventLogList"></div>
+        </section>
+
+        <section class="card archive-card">
+          <div class="card-head">
+            <h2>历次实训成长档案</h2>
+            <span class="hint-mini">localStorage</span>
+          </div>
+          <div class="archive-list" id="archiveList"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- 课后评委团评审大屏弹窗 -->
+  <div class="modal-backdrop hidden" id="judgeModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="judgeModalTitle">
+    <div class="judge-modal">
+      <div class="judge-modal-header">
+        <div>
+          <span class="chalk-tag">课后多智能体教研评议</span>
+          <h2 id="judgeModalTitle">课后评委团综合诊断报告</h2>
+          <p class="judge-lesson-sub" id="judgeLessonSub"></p>
+        </div>
+        <button type="button" class="btn-close-modal" id="btnCloseJudgeModal" aria-label="关闭评委弹窗">✕</button>
+      </div>
+
+      <div class="judge-modal-body" id="judgeModalBody"></div>
+
+      <div class="judge-modal-footer">
+        <button type="button" class="btn-chalk" id="btnSaveArchive">💾 存入成长档案（用于下轮对比）</button>
+        <button type="button" class="btn-outline" id="btnExportMd">📥 导出完整实训报告 (.md)</button>
+        <button type="button" class="btn-amber" id="btnRestartRound">🔄 再上一轮改进课</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- API 设置弹窗 -->
+  <div class="modal-backdrop hidden" id="apiModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="apiModalTitle">
+    <div class="api-modal">
+      <div class="judge-modal-header">
+        <div>
+          <h2 id="apiModalTitle">模型接口与运行模式设置</h2>
+          <p class="judge-lesson-sub" id="envKeyStatusHint">正在检测服务端环境变量...</p>
+        </div>
+        <button type="button" class="btn-close-modal" id="btnCloseApiModal" aria-label="关闭 API 设置弹窗">✕</button>
+      </div>
+
+      <div class="api-modal-body">
+        <label class="field-group">
+          <span>模型 Provider</span>
+          <select id="apiProviderSelect">
+            <option value="gemini">Google Gemini（默认 gemini-2.5-flash）</option>
+            <option value="openai_compat">OpenAI 兼容接口（DeepSeek / 通义千问 / 豆包）</option>
+          </select>
+        </label>
+
+        <div id="geminiFieldsGroup">
+          <label class="field-group">
+            <span>Gemini API Key（留空则自动尝试读取服务端 GEMINI_API_KEY）</span>
+            <input type="password" id="geminiKeyInput" placeholder="AIza..." autocomplete="off" />
+          </label>
+          <label class="field-group">
+            <span>Gemini 模型名称</span>
+            <input type="text" id="geminiModelInput" value="gemini-2.5-flash" />
+          </label>
+        </div>
+
+        <div id="openaiFieldsGroup" class="hidden">
+          <div class="preset-vendor-row">
+            <button type="button" class="vendor-chip" data-vendor="deepseek">填入 DeepSeek</button>
+            <button type="button" class="vendor-chip" data-vendor="qwen">填入通义千问</button>
+            <button type="button" class="vendor-chip" data-vendor="doubao">填入豆包/火山方舟</button>
+          </div>
+          <label class="field-group">
+            <span>Base URL</span>
+            <input type="text" id="openaiBaseUrlInput" placeholder="https://api.deepseek.com/v1" />
+          </label>
+          <label class="field-group">
+            <span>API Key</span>
+            <input type="password" id="openaiKeyInput" placeholder="sk-..." autocomplete="off" />
+          </label>
+          <label class="field-group">
+            <span>模型名称（Model）</span>
+            <input type="text" id="openaiModelInput" placeholder="deepseek-chat" />
+          </label>
+        </div>
+
+        <div class="api-test-status" id="apiTestStatus"></div>
+      </div>
+
+      <div class="judge-modal-footer">
+        <button type="button" class="btn-outline" id="btnTestApi">🔌 测试连接</button>
+        <button type="button" class="btn-chalk" id="btnSaveApi">保存配置到浏览器</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
